@@ -143,4 +143,11 @@ struct ReactableTests {
         #expect(finalState.mutationCount == 3, "@MainActor send should work correctly: mutationCount should be 3")
         #expect(finalState.count == 3, "@MainActor send should work correctly: count should be 3")
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func asyncActionCompletesWithoutStateSubscriber() async {
+        let reactable = MockReactable()
+        let state = await reactable.asyncAction(.decrement)
+        #expect(state.count == -1)
+    }
 }

@@ -108,6 +108,7 @@ public extension Reactable {
     }
     
     internal func asyncAction(_ action: IdentityAction) {
+        _ = self.stream
         let asyncAction = self.asyncAction
         DispatchQueue.main.async {
             asyncAction.send(action)
