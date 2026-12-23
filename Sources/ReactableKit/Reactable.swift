@@ -27,6 +27,7 @@ public protocol Reactable: AnyObject, IdentityHashable {
     typealias AsyncMutation = Send<Mutation>
     
     var initialState: State { get }
+    /// A publisher that delivers each new state to its subscribers in the order they subscribed.
     var state: AnyPublisher<State, Never> { get }
     var currentState: State { get }
     var cancellables: Set<AnyCancellable> { get set }
@@ -48,7 +49,7 @@ public extension Reactable {
     }
     
     var state: AnyPublisher<State, Never> {
-        self.stream.state.publisher()
+        self.stream.state.eraseToAnyPublisher()
     }
     
     var currentState: State {
@@ -134,7 +135,7 @@ public extension Reactable {
     
     private func createStream() -> Stream<IdentityAction, State> {
         let actionSubject = PassthroughSubject<IdentityAction, Never>()
-        let stateSubject = ReplaySubject<State, Never>(bufferSize: 1)
+        let stateSubject = OrderedPassthroughSubject<State>()
 
         let stream = Stream(action: actionSubject, state: stateSubject)
         WeakCache.stream.setValue(stream, forKey: self)
@@ -448,7 +449,7 @@ private final class TargetEffectMeasurement<Action: Sendable>: @unchecked Sendab
 
 struct Stream<A: Sendable, S: Sendable>: Sendable {
     var action: PassthroughSubject<A, Never>
-    var state: ReplaySubject<S, Never>
+    var state: OrderedPassthroughSubject<S>
 }
 
 struct Identity<R: Reactable, A: Sendable>: Sendable {
