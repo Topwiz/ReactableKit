@@ -45,15 +45,14 @@ final class WeakKeyDictionary<Key: AnyObject, Value> {
     }
 
     func setValue(_ value: Value?, forKey key: Key) {
-        self.lock.perform {
+        let oldValue = self.lock.perform { () -> Value? in
             let weakKey = WeakReference(key)
-            if let value = value {
-                self.storage[weakKey] = value
-                self.installDeallocHook(for: key)
-            } else {
-                self.storage.removeValue(forKey: weakKey)
-            }
+            guard let value = value else { return self.storage.removeValue(forKey: weakKey) }
+            let oldValue = self.storage.updateValue(value, forKey: weakKey)
+            self.installDeallocHook(for: key)
+            return oldValue
         }
+        withExtendedLifetime(oldValue) {}
     }
 
     // MARK: - Dealloc Hook

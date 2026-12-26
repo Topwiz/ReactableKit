@@ -422,6 +422,56 @@ struct WeakKeyDictionaryTests {
         autoreleasepool {}
     }
 
+    // Test replacing a value that holds the last reference to another key
+    @Test
+    func testReplacingValueThatOwnsAnotherKey() {
+        let dictionary = WeakKeyDictionary<NSObject, Any>()
+        let owner = NSObject()
+        weak var ownedKey = self.storeOwnedKey(in: dictionary, owner: owner)
+        #expect(dictionary.storageCount == 2)
+        
+        dictionary.setValue("newValue", forKey: owner)
+        
+        #expect(ownedKey == nil)
+        #expect(dictionary.value(forKey: owner) as? String == "newValue")
+        #expect(dictionary.storageCount == 1)
+    }
+
+    // Test removing a value that holds the last reference to another key
+    @Test
+    func testRemovingValueThatOwnsAnotherKey() {
+        let dictionary = WeakKeyDictionary<NSObject, Any>()
+        let owner = NSObject()
+        weak var ownedKey = self.storeOwnedKey(in: dictionary, owner: owner)
+        #expect(dictionary.storageCount == 2)
+        
+        dictionary.setValue(nil, forKey: owner)
+        
+        #expect(ownedKey == nil)
+        #expect(dictionary.storageCount == 0)
+    }
+
+    // Test deallocating a key whose value holds the last reference to another key
+    @Test
+    func testDeallocatingKeyWhoseValueOwnsAnotherKey() {
+        let dictionary = WeakKeyDictionary<NSObject, Any>()
+        var owner: NSObject? = NSObject()
+        weak var ownedKey = self.storeOwnedKey(in: dictionary, owner: owner!)
+        #expect(dictionary.storageCount == 2)
+        
+        owner = nil
+        
+        #expect(ownedKey == nil)
+        #expect(dictionary.storageCount == 0)
+    }
+
+    private func storeOwnedKey(in dictionary: WeakKeyDictionary<NSObject, Any>, owner: NSObject) -> NSObject {
+        let ownedKey = NSObject()
+        dictionary.setValue("ownedValue", forKey: ownedKey)
+        dictionary.setValue(ownedKey, forKey: owner)
+        return ownedKey
+    }
+
     // Test accessing deallocated key doesn't crash (modified for realistic behavior)
     @Test
     func testAccessAfterKeyDeallocation() {
